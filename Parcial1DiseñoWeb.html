@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Parcial DisWeb</title>
+
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/smoothness/jquery-ui.css">
+<script src="https://code.jquery.com/jquery-1.12.4.js"></script>
+<script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+
+<style>
+body{
+    font-family:Arial;
+    padding:20px;
+    background:#f2f2f2;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:white;
+}
+
+th,td{
+    border:1px solid #ccc;
+    padding:8px;
+}
+
+th{
+    background:#2c3e50;
+    color:white;
+}
+
+img{
+    width:60px;
+}
+
+button{
+    padding:6px 10px;
+    cursor:pointer;
+}
+
+#popUp{
+    display:none;
+}
+</style>
+
+</head>
+
+<body>
+
+<h2>Gestión de Fotos</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>ID</th>
+<th>Album</th>
+<th>Título</th>
+<th>Miniatura</th>
+<th>Ver</th>
+<th>Eliminar</th>
+</tr>
+</thead>
+
+<tbody>
+</tbody>
+
+<tfoot>
+<tr>
+
+<td></td>
+
+<td>
+<input id="albumId" placeholder="Album ID">
+</td>
+
+<td>
+<input id="title" placeholder="Título">
+</td>
+
+<td>
+<input id="thumb" placeholder="URL Miniatura">
+</td>
+
+<td colspan="2">
+<button onclick="addPhoto()">
+Agregar
+</button>
+</td>
+
+</tr>
+</tfoot>
+
+</table>
+
+<div id="popUp">
+
+<table>
+
+<tr>
+<td>ID</td>
+<td>
+<input id="id2" readonly>
+</td>
+</tr>
+
+<tr>
+<td>Album</td>
+<td>
+<input id="album2">
+</td>
+</tr>
+
+<tr>
+<td>Título</td>
+<td>
+<input id="title2">
+</td>
+</tr>
+
+<tr>
+<td>Miniatura</td>
+<td>
+<input id="thumb2">
+</td>
+</tr>
+
+<tr>
+<td colspan="2">
+<button onclick="updatePhoto()">
+Actualizar
+</button>
+</td>
+</tr>
+
+</table>
+
+</div>
+
+<script>
+
+const url = "https://jsonplaceholder.typicode.com/photos";
+
+window.onload = function(){
+    loadPhotos();
+}
+
+function loadPhotos(){
+
+    fetch(url)
+
+    .then(response => response.json())
+
+    .then(data => {
+
+        document.querySelector("tbody").innerHTML = "";
+
+        data.slice(0,50).forEach(photo => {
+
+            insertRow(photo);
+
+        });
+
+    })
+
+    .catch(error => {
+
+        console.error(error);
+
+    });
+}
+
+function insertRow(photo){
+
+    let tbody = document.querySelector("tbody");
+
+    let row = tbody.insertRow();
+
+    row.id = "row" + photo.id;
+
+    row.insertCell().innerHTML = photo.id;
+
+    row.insertCell().innerHTML = photo.albumId;
+
+    row.insertCell().innerHTML = photo.title;
+
+    row.insertCell().innerHTML =
+        `<img src="${photo.thumbnailUrl}">`;
+
+    let tdVer = row.insertCell();
+
+    let btnVer = document.createElement("button");
+
+    btnVer.textContent = "Ver";
+
+    btnVer.onclick = function(){
+
+        viewPhoto(photo);
+
+    };
+
+    tdVer.appendChild(btnVer);
+
+    let tdEliminar = row.insertCell();
+
+    let btnEliminar = document.createElement("button");
+
+    btnEliminar.textContent = "Eliminar";
+
+    btnEliminar.onclick = function(){
+
+        deletePhoto(photo.id);
+
+    };
+
+    tdEliminar.appendChild(btnEliminar);
+}
+
+function addPhoto(){
+
+    let photo = {
+
+        id: Date.now(),
+
+        albumId:
+            document.getElementById("albumId").value,
+
+        title:
+            document.getElementById("title").value,
+
+        thumbnailUrl:
+            document.getElementById("thumb").value ||
+            "https://via.placeholder.com/150",
+
+        url:
+            document.getElementById("thumb").value ||
+            "https://via.placeholder.com/150"
+    };
+
+    fetch(url,{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify(photo)
+
+    })
+
+    .then(response => response.json())
+
+    .then(() => {
+
+        insertRow(photo);
+
+        document.getElementById("albumId").value="";
+        document.getElementById("title").value="";
+        document.getElementById("thumb").value="";
+
+        alert("Agregado correctamente");
+
+    })
+
+    .catch(error => {
+
+        console.error(error);
+
+    });
+}
+
+function viewPhoto(photo){
+
+    document.getElementById("id2").value =
+        photo.id;
+
+    document.getElementById("album2").value =
+        photo.albumId;
+
+    document.getElementById("title2").value =
+        photo.title;
+
+    document.getElementById("thumb2").value =
+        photo.thumbnailUrl;
+
+    $("#popUp").dialog({
+        width:500
+    });
+}
+
+function updatePhoto(){
+
+    let id =
+        document.getElementById("id2").value;
+
+    let photo = {
+
+        id:id,
+
+        albumId:
+            document.getElementById("album2").value,
+
+        title:
+            document.getElementById("title2").value,
+
+        thumbnailUrl:
+            document.getElementById("thumb2").value,
+
+        url:
+            document.getElementById("thumb2").value
+    };
+
+    fetch(url + "/" + id, {
+
+        method:"PUT",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify(photo)
+
+    })
+
+    .then(response => response.json())
+
+    .then(() => {
+
+        let row =
+            document.getElementById("row" + id);
+
+        if(row){
+
+            row.cells[1].innerHTML =
+                photo.albumId;
+
+            row.cells[2].innerHTML =
+                photo.title;
+
+            row.cells[3].innerHTML =
+                `<img src="${photo.thumbnailUrl}">`;
+        }
+
+        $("#popUp").dialog("close");
+
+        alert("Actualizado correctamente");
+
+    })
+
+    .catch(error => {
+
+        console.error(error);
+
+    });
+}
+
+function deletePhoto(id){
+
+    fetch(url + "/" + id,{
+
+        method:"DELETE"
+
+    })
+
+    .then(() => {
+
+        let row =
+            document.getElementById("row" + id);
+
+        if(row){
+
+            row.remove();
+
+        }
+
+        alert("Eliminado correctamente");
+
+    })
+
+    .catch(error => {
+
+        console.error(error);
+
+    });
+}
+
+</script>
+
+</body>
+</html>
